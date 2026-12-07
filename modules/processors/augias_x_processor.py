@@ -19,7 +19,7 @@ class AugiasXProcessor(AugiasProcessor):
     @override
     def _get_key_map(self) -> KeyMap:
         return KeyMap(
-            valid_versions=[10004, 10005],
+            valid_versions=[10004, 10005, 10006],
             correct_version_message="Augias X file detected",
             version_table_name="DB_VERSION",
             version_col_name="VERSION",
