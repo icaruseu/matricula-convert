@@ -1,14 +1,11 @@
 import os
 import re
 from abc import ABC, abstractmethod
-from typing import Callable
 
 from unidecode import unidecode
 
 from modules.models.matricula_data import MatriculaData
 from modules.models.percent import Percent, PercentChangeHandler
-
-type ProgressCallback = Callable[[Percent], None]
 
 
 class BaseProcessor(ABC):
@@ -33,15 +30,10 @@ class BaseProcessor(ABC):
         raise NotImplementedError("Subclasses must implement this method")
 
     def _to_simple_ascii(self, text: str) -> str:
-        # Convert to ASCII (remove accents, diacritics)
         ascii_text = unidecode(text.lower())
-        # Replace non-alphanumeric characters with a hyphen
         ascii_text = re.sub(r"[^\w\s]", "-", ascii_text)
-        # Replace whitespace with a hyphen
         ascii_text = re.sub(r"\s+", "-", ascii_text)
-        # Collapse multiple hyphens into a single hyphen
         ascii_text = re.sub(r"-+", "-", ascii_text)
-        # Remove any leading/trailing hyphens
         ascii_text = ascii_text.strip("-")
         return ascii_text
 

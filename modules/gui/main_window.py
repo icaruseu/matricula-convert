@@ -1,8 +1,8 @@
-# pyright: reportUnusedCallResult=false
 import logging
 import os
 import webbrowser
-from typing import Callable, override
+from collections.abc import Callable
+from typing import override
 
 from PySide6.QtCore import QSettings, QThread
 from PySide6.QtGui import QCloseEvent, QIcon
@@ -31,28 +31,7 @@ import_site_url = "https://data.matricula-online.eu/en/admin/serialized/importre
 
 log = Logger()
 
-# Global variable for steps (title and description tuples)
-STEPS = [
-    (
-        "Enter Diocese ID",
-        "Enter the diocese ID exactly as it is already configured in the Matricula backend.",
-    ),
-    ("Select Input File", "Select an input file from your local file system."),
-    (
-        "Select Output Directory",
-        "Select the local directory in which the output files will be written.",
-    ),
-    (
-        "Convert Data",
-        "Start the conversion by clicking on the 'Start Conversion' button. After a short while, the files will be written to the output file.",
-    ),
-    (
-        "Upload to Matricula",
-        "Visit the Matricula administration and import the files one by one. Start with the parishes, then the registers, and finally the images.",
-    ),
-]
-
-INTRO_TEXT = "This tool converts parish register book data from various sources into a form that can be used to import the data into matricula. To use it successfully, you have to have a Matricula content manager account, access to the Matricala administration and data exported from your archival management software. To convert this data, please follow the steps below. If you need help, please include the log file created next to the program executable."
+INTRO_TEXT = "This tool converts parish register book data from various sources into a form that can be used to import the data into Matricula. To use it successfully, you have to have a Matricula content manager account, access to the Matricula administration and data exported from your archival management software. To convert this data, please follow the steps below. If you need help, please include the log file created next to the program executable."
 
 banner = """
                                ##############                   
@@ -84,7 +63,7 @@ banner = """
 
 
 class MainWindow(QWidget):
-    STEP_INFO = [
+    STEP_INFO = (
         (
             "Enter Diocese ID",
             "Enter the diocese ID exactly as it is already configured in the Matricula backend.",
@@ -102,7 +81,7 @@ class MainWindow(QWidget):
         ),
         (
             "Start Conversion",
-            "Start the conversion by clicking on the 'Start Conversion' button. After a short while, the files will be written to the output file.",
+            "Start the conversion by clicking on the 'Start Conversion' button. After a short while, the files will be written to the output directory.",
             "_create_conversion_layout",
         ),
         (
@@ -110,7 +89,7 @@ class MainWindow(QWidget):
             "Visit the Matricula administration and import the files one by one. Start with the parishes, then the registers, and finally the images.",
             "_create_upload_layout",
         ),
-    ]
+    )
 
     def __init__(self):
         super().__init__()
@@ -150,10 +129,8 @@ class MainWindow(QWidget):
         main_layout = QVBoxLayout()
         main_layout.setSpacing(self.ui_helper.spacing)
 
-        # Intro section
         main_layout.addWidget(self._create_intro_layout())
 
-        # Step sections
         for step, (title, description, layout_func_name) in enumerate(
             self.STEP_INFO, 1
         ):
@@ -239,21 +216,16 @@ class MainWindow(QWidget):
         return layout
 
     def _create_intro_layout(self):
-        # Introductory section with title and icon
         intro_widget = QWidget()
         intro_layout = QVBoxLayout(intro_widget)
 
-        # Title and logo layout
         title_layout = QHBoxLayout()
 
-        # App title
         title_label = self.ui_helper.create_title_label("Matricula-Convert")
         title_layout.addWidget(title_label)
 
-        # Separator between title and logo
         title_layout.addStretch()
 
-        # App icon
         logo_label = QLabel()
         logo_path = self.ui_helper.get_resource_path("logo.png")
         logo_label.setPixmap(QIcon(logo_path).pixmap(32, 32))
@@ -275,7 +247,6 @@ class MainWindow(QWidget):
         return layout
 
     def _create_upload_layout(self):
-        # Create and style the "Open Website" button as a hyperlink
         layout = QHBoxLayout()
         open_website_button = self._create_button("Open Website", self._open_website)
         layout.addWidget(open_website_button)
@@ -351,7 +322,6 @@ class MainWindow(QWidget):
             return
         self.settings.setValue("last_diocese_id", diocese_id)
 
-        # Recreate worker and thread if not running
         if self.worker_thread is None or not self.worker_thread.isRunning():
             self._update_processor()
 
@@ -359,7 +329,6 @@ class MainWindow(QWidget):
             self.worker.start_extraction.emit(diocese_id)
 
     def _update_processor(self):
-        # Clean up existing worker and thread if they exist
         if self.worker_thread is not None:
             self.worker_thread.quit()
             self.worker_thread.wait()
@@ -368,18 +337,15 @@ class MainWindow(QWidget):
 
         if self.selected_file_path:
             log.info(f"Initializing processor for '{self.selected_file_path}'")
-            # Create a new ProcessorWorker and thread
             self.worker = ProcessorWorker(self.selected_file_path)
             self.worker_thread = QThread()
             self.worker.moveToThread(self.worker_thread)
 
-            # Connect signals and slots
             self.worker_thread.started.connect(self.worker.init)
             self.worker.initialized.connect(self._processor_initialized)
             self.worker.progress.connect(self._update_progress)
             self.worker.finished.connect(self._handle_result)
             self.worker.error.connect(self._show_error)
-            self.worker.log_signal.connect(self._on_log_signal)
             self.worker_thread.finished.connect(self.worker_thread.deleteLater)
             self.worker_thread.start()
         else:

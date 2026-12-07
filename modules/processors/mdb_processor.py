@@ -4,7 +4,8 @@ from typing import Any, override
 import pandas as pd
 
 from modules.logger import Logger
-from modules.processors.base_processor import BaseProcessor, ProgressCallback
+from modules.models.percent import PercentChangeHandler
+from modules.processors.base_processor import BaseProcessor
 
 log = Logger()
 
@@ -16,7 +17,7 @@ drivers = [
 
 class MDBProcessor(BaseProcessor, ABC):
     @override
-    def __init__(self, input_file: str, on_progress: ProgressCallback):
+    def __init__(self, input_file: str, on_progress: PercentChangeHandler):
         super().__init__(input_file, on_progress)
         if not input_file.endswith(".mdb") and not input_file.endswith(".accdb"):
             raise ValueError("Input file must be an MS Access file (*.mdb, *.accdb)")

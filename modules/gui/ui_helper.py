@@ -10,13 +10,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from modules.logger import Logger
+
+log = Logger()
+
 
 def get_root_dir() -> str:
-    root_dir = os.path.dirname(os.path.abspath(sys.modules["__main__"].__file__))
-    if not isinstance(root_dir, str):
+    main_file: str | None = getattr(sys.modules["__main__"], "__file__", None)
+    if main_file is None:
         log.error("Executable directory not found.")
-        exit(1)
-    return root_dir
+        sys.exit(1)
+    return os.path.dirname(os.path.abspath(main_file))
 
 
 class UIHelper:
@@ -32,9 +36,11 @@ class UIHelper:
         palette = self.parent.palette()
         self.rounded_style = f"border-radius: {self.radius}px;"
         self.section_bg_color = (
-            palette.color(QPalette.Window).lighter(self.color_mod).name()
+            palette.color(QPalette.ColorRole.Window).lighter(self.color_mod).name()
         )
-        self.input_bg_color = palette.color(QPalette.Base).darker(self.color_mod).name()
+        self.input_bg_color = (
+            palette.color(QPalette.ColorRole.Base).darker(self.color_mod).name()
+        )
         self.bold_font_style = "font-weight: bold;"
         self.step_label_style = f"{self.bold_font_style} font-size: 14px;"
 
@@ -46,16 +52,18 @@ class UIHelper:
             line-height: {self.ele_height}px;
         """
 
+        highlight = palette.color(QPalette.ColorRole.Highlight)
+        highlighted_text = palette.color(QPalette.ColorRole.HighlightedText)
         self.button_style = f"""
             QPushButton {{
-                background-color: {palette.color(QPalette.Highlight).name()};
-                color: {palette.color(QPalette.HighlightedText).name()};
+                background-color: {highlight.name()};
+                color: {highlighted_text.name()};
                 padding: 5px 10px;
                 {self.rounded_style}
                 border: none;
             }}
             QPushButton:hover {{
-                background-color: {palette.color(QPalette.Highlight).lighter(self.color_mod_hover).name()};
+                background-color: {highlight.lighter(self.color_mod_hover).name()};
             }}
         """
 
@@ -70,7 +78,7 @@ class UIHelper:
                 border: none;
             }}
             QProgressBar::chunk {{
-                background-color: {palette.color(QPalette.Highlight).name()};
+                background-color: {highlight.name()};
                 {self.rounded_style}
             }}
         """
@@ -88,10 +96,8 @@ class UIHelper:
         return get_root_dir()
 
     def get_resource_path(self, name: str) -> str:
-        if getattr(sys, "frozen", False):
-            icon_dir = str(sys._MEIPASS)
-        else:
-            icon_dir = self.get_main_dir()
+        bundle_dir: str | None = getattr(sys, "_MEIPASS", None)
+        icon_dir = bundle_dir if bundle_dir else self.get_main_dir()
         return os.path.join(icon_dir, "resources", name)
 
     def create_button(self, text: str) -> QPushButton:

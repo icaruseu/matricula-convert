@@ -9,5 +9,5 @@ class BaseWriter:
 
     @abstractmethod
     def write(self, data: MatriculaData) -> None:
-        """Write data to the output file"""
+        """Write the data to files in the output directory."""
         raise NotImplementedError("Subclasses must implement this method")

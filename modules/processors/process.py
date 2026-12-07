@@ -12,11 +12,10 @@ log = Logger()
 
 
 class ProcessorWorker(QObject):
-    log_signal = Signal(str)  # Log messages
     initialized = Signal(str)  # Processor name
-    progress = Signal(float)  # Processing progress
-    finished = Signal(MatriculaData)  # Processing result
-    error = Signal(str)  # Error messages
+    progress = Signal(float)
+    finished = Signal(MatriculaData)
+    error = Signal(str)
     start_extraction = Signal(str)
 
     def __init__(self, input_file: str):
@@ -43,10 +42,8 @@ class ProcessorWorker(QObject):
                     log.debug(
                         f"Processor {processor.name} cannot process {self.input_file}"
                     )
-            except Exception as e:
-                log.error(
-                    f"Error processing data using {processor_class.__name__}: {e}"
-                )
+            except Exception:
+                log.exception(f"Error processing data using {processor_class.__name__}")
         if self.processor is None:
             self.error.emit(
                 "Unsupported file format or unable to create a valid processor"
@@ -65,5 +62,5 @@ class ProcessorWorker(QObject):
                 data = self.processor.try_process(diocese_id)
                 self.finished.emit(data)
             except Exception as e:
-                log.error(f"Error during extraction: {e}")
+                log.exception("Error during extraction")
                 self.error.emit(str(e))

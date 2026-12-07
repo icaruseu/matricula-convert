@@ -1,35 +1,35 @@
 # Parish fields
 
-The parish CSV carries a location and an image for each parish. Partner exports often leave them empty; the conventions below govern how they are filled afterwards, by hand or by script, from Wikipedia, Wikidata and GeoNames.
+The parish CSV carries a location and an image for each parish. Partner exports often leave them empty. The conventions below govern how they are filled afterwards, by hand or by script, from Wikipedia, Wikidata and GeoNames.
 
 ## Location
 
 `location` is PostGIS EWKT, `SRID=4326;POINT (lon lat)`, longitude first. The tool reads it from `B_Umfang` as `lat, lon` and swaps the order.
 
-The column is a findability aid that helps people locate a parish, not an official location, so an approximate point beats a blank.
+The column helps people find a parish and is no official location, so an approximate point beats a blank.
 
 ### Which point
 
-- A parish spanning several villages (`Azmoos-Trübbach`, `Thal & Rheineck`, `Sennwald-…`) gets the first-named place. That is the principal parish seat, where the church almost always stands; the centroid of the components can land in a field.
+- A parish spanning several villages (`Azmoos-Trübbach`, `Thal & Rheineck`, `Sennwald-…`) gets the first-named place. That is the principal parish seat, where the church almost always stands. The centroid of the components can land in a field.
 - A St. Gallen city parish named after a church gets that church's own coordinates.
-- Related parishes may share a point, since they share a seat: four Sennwald rows, two Azmoos, two Thal.
-- A link that resolves to a containing municipality (`Niederuzwil` → `Uzwil`, `Vilters`/`Wangs` → `Vilters-Wangs`, `Walde` → `Eschenbach SG`) is never filled from that municipality. Its centroid is a plausible but wrong point, and two parishes resolving to one merged municipality get identical coordinates.
+- Related parishes may share a point, since they share a seat, such as the Sennwald parishes.
+- A link that resolves to a containing municipality (`Niederuzwil` resolves to `Uzwil`, `Vilters` and `Wangs` to `Vilters-Wangs`, `Walde` to `Eschenbach SG`) is never filled from that municipality. Its centroid is a plausible but wrong point, and two parishes resolving to one merged municipality get identical coordinates.
 
 ### Sources for St. Gallen
 
-GeoNames is the primary source. The `CH.zip` dump from <https://download.geonames.org/export/dump/> needs no API key. Filtering country `CH`, admin1 `SG` and feature class `P` makes wrong-canton matches impossible and yields about 580 places. GeoNames has village-level entries where de.wikipedia only redirects to the containing municipality (Niederuzwil, Vilters, Wangs, Walde), so it fills rows Wikipedia cannot. GeoNames is CC BY 4.0: published output needs attribution.
+GeoNames is the primary source. The `CH.zip` dump from <https://download.geonames.org/export/dump/> needs no API key. Filtering country `CH`, admin1 `SG` and feature class `P` makes wrong-canton matches impossible and yields about 580 places. GeoNames has village-level entries where de.wikipedia only redirects to the containing municipality (Niederuzwil, Vilters, Wangs, Walde), so it fills rows Wikipedia cannot. GeoNames is CC BY 4.0, so published output needs attribution.
 
-The de.wikipedia article in `parish_church_link` is the second source. Verify every candidate against Wikidata P131 up to Kanton St. Gallen, Q12746 (Q11911 is Kanton Bern). Where P131 is absent, as for `Murg SG` (Q99437597), fall back to a canton bounding box. Bare place-name links are the main hazard: they can be disambiguation pages or a real article in the wrong country (`Waldkirch` → the town in Baden-Württemberg, not `Waldkirch SG`), which a coordinates-only lookup accepts silently.
+The de.wikipedia article in `parish_church_link` is the second source. Verify every candidate against Wikidata P131 up to Kanton St. Gallen, Q12746 (Q11911 is Kanton Bern). Where P131 is absent, as for `Murg SG` (Q99437597), fall back to a canton bounding box. Bare place-name links are the main hazard, because they can be disambiguation pages or a real article in the wrong country (`Waldkirch` leads to the town in Baden-Württemberg, not to `Waldkirch SG`), which a coordinates-only lookup accepts silently.
 
-Use each source as a check on the other. Agreement within about 3 km is good evidence; disagreement flags an error in one of them.
+Use each source as a check on the other. Agreement within about 3 km is good evidence, and disagreement flags an error in one of them.
 
-English Wikipedia is not used. It covered 20 of 35 test names, rounds coordinates to arcminutes, has no articles for the St. Gallen city parishes and lacks canton disambiguation (`Krummenau` → the village in Rhineland-Palatinate, `Kappel, Switzerland` → Kanton Solothurn). Every village it does resolve redirects to the containing municipality.
+English Wikipedia is not used. It has no articles for many parish names, among them the St. Gallen city parishes, rounds coordinates to arcminutes and lacks canton disambiguation (`Krummenau` leads to the village in Rhineland-Palatinate, `Kappel, Switzerland` to Kanton Solothurn). Every village it does resolve redirects to the containing municipality.
 
 ## Image
 
 `image_url` is the direct `https://upload.wikimedia.org/...` file URL. `image_source` is the credit line `Foto: Wikipedia <Author> / <License>`, for example `Foto: Wikipedia Franc rc / Creative Commons CC0 License`. The license renders as `Creative Commons <LicenseShortName> License` for any Creative Commons license and as the plain name otherwise (`Public Domain`, `Free Art License`). The tool reads them from `B_Nachfolger` and `B_Provenienz`.
 
-`image_path` stays empty: Matricula fills it with its own mirrored copy on import.
+The parish CSV has no `image_path` column. The photo is uploaded in the Matricula admin after the import, which stores the file under `parish_images/` and sets `image_path`. The parish page shows a photo only once `image_path` is set.
 
 ### Filling from Wikipedia
 

@@ -1,4 +1,3 @@
-# logger.py
 import logging
 from datetime import datetime
 from typing import override
@@ -33,6 +32,9 @@ class Logger:
 
     def error(self, message: str):
         self._logger.error(message)
+
+    def exception(self, message: str):
+        self._logger.exception(message)
 
 
 class LogEmitter(QObject):

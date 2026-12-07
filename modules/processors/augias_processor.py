@@ -8,17 +8,11 @@ from modules.logger import Logger
 from modules.models.image import Image
 from modules.models.matricula_data import MatriculaData
 from modules.models.parish import Parish
-from modules.models.percent import Percent
+from modules.models.percent import Percent, PercentChangeHandler
 from modules.models.register import Register
-from modules.processors.base_processor import ProgressCallback
 from modules.processors.mdb_processor import MDBProcessor
 
 log = Logger()
-version_table_name = "DB_VERSION"
-version_col_name = "VERSION"
-parish_table_name = "M_BESTAENDE"
-register_table_name = "M_OBJEKTE1"
-register_table_imgs = "M_BILDER"
 
 
 @dataclass
@@ -85,7 +79,7 @@ class AugiasProcessor(MDBProcessor, ABC):
     increment = 1.0
 
     @override
-    def __init__(self, input_file: str, on_progress: ProgressCallback):
+    def __init__(self, input_file: str, on_progress: PercentChangeHandler):
         super().__init__(input_file, on_progress)
         self.key_map = self._get_key_map()
         self.progress = Percent()
@@ -114,14 +108,15 @@ class AugiasProcessor(MDBProcessor, ABC):
     @override
     def try_process(self, diocese_id: str) -> None | MatriculaData:
         log.info(f"Processing data for diocese: {diocese_id}")
-        log.info(f"Reading parishes in {parish_table_name}")
-        parishes_df = self._get_table(parish_table_name)
+        key_map = self.key_map
+        log.info(f"Reading parishes in {key_map.parish_table_name}")
+        parishes_df = self._get_table(key_map.parish_table_name)
         self._percent.value = 2
-        log.info(f"Reading registers in {register_table_name}")
-        registers_df = self._get_table(register_table_name)
+        log.info(f"Reading registers in {key_map.register_table_name}")
+        registers_df = self._get_table(key_map.register_table_name)
         self._percent.value = 5
-        log.info(f"Reading images in {register_table_imgs}")
-        imgs_df = self._get_table(register_table_imgs)
+        log.info(f"Reading images in {key_map.imgs_table_name}")
+        imgs_df = self._get_table(key_map.imgs_table_name)
         self._percent.value = 20
         if parishes_df is None or registers_df is None or imgs_df is None:
             log.error("Could not extract relevant tables from MDB file")
@@ -235,7 +230,6 @@ class AugiasProcessor(MDBProcessor, ABC):
         columns_to_keep = self.key_map.image_cols.dict()
         df = df[columns_to_keep.keys()].rename(columns=columns_to_keep)
         df = df.sort_values(by="augias_id")
-        df["order"] = range(1, len(df) + 1)
         images = []
         for _, row in df.iterrows():
             image = Image(
@@ -245,7 +239,8 @@ class AugiasProcessor(MDBProcessor, ABC):
                 file_path=row["file_path"],
                 label=row["label"],
                 file_name=row["file_name"],
-                order=None,  # Is empty in the example file even though it would be easy (see col order in df)
+                # Matricula sorts by order, then label, so the label decides.
+                order=None,
             )
             images.append(image)
         return images
