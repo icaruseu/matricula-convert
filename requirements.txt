@@ -5,4 +5,5 @@ pyinstaller
 pypyodbc
 PySide6
 PySide6-stubs
+pytest==9.0.3
 unidecode

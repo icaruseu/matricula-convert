@@ -1,13 +1,11 @@
 from abc import ABC
-from typing import override
+from typing import Any, override
 
 import pandas as pd
-import pypyodbc
 
 from modules.logger import Logger
 from modules.processors.base_processor import BaseProcessor, ProgressCallback
 
-pypyodbc.lowercase = False
 log = Logger()
 
 drivers = [
@@ -22,25 +20,32 @@ class MDBProcessor(BaseProcessor, ABC):
         super().__init__(input_file, on_progress)
         if not input_file.endswith(".mdb") and not input_file.endswith(".accdb"):
             raise ValueError("Input file must be an MS Access file (*.mdb, *.accdb)")
-        self.connection = None
+        self.connection: Any = None
+
+    def _connect(self) -> Any:
+        # pypyodbc raises on import where no ODBC driver manager is
+        # installed, so it loads only when the first table is read.
+        import pypyodbc
+
+        pypyodbc.lowercase = False
         for driver in drivers:
             try:
                 log.debug(f"Trying driver: {driver}")
                 connection_str = f"Driver={{{driver}}};DBQ={self.input_file};"
                 connection = pypyodbc.connect(connection_str)
                 log.debug(f"Connected successfully using driver: {driver}")
-                self.connection = connection
-                break
+                return connection
             except pypyodbc.Error as e:
                 log.debug(f"Failed to connect with driver: {driver}. Error: {e}")
-        if self.connection is None:
-            raise ValueError(
-                "No suitable driver found or unable to establish a connection."
-            )
+        raise ValueError(
+            "No suitable driver found or unable to establish a connection."
+        )
 
     def _get_table(self, table: str) -> pd.DataFrame | None:
         if self.connection is None:
-            return None
+            self.connection = self._connect()
+        import pypyodbc
+
         try:
             cursor = self.connection.cursor()
             log.debug(f"Reading table: {table}")
@@ -48,8 +53,7 @@ class MDBProcessor(BaseProcessor, ABC):
             cursor.execute(query)
             columns = [column[0] for column in cursor.description]
             rows = cursor.fetchall()
-            # Convert the result to a DataFrame
             return pd.DataFrame.from_records(rows, columns=columns)
-        except Exception as e:
+        except pypyodbc.Error as e:
             log.debug(f"Error reading table: {table}. Error: {e}")
             return None
